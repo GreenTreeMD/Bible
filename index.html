@@ -461,45 +461,7 @@ document.addEventListener('touchend',e=>{if(!LP)return;clearTimeout(LP.tm);const
  const on=a[L.i0]?0:1,sn=snap(),y=scrollY;for(let i=lo;i<=hi;i++)a[i]=on;
  LP=null;save();render(y);toastU((hi-lo+1)+(on?'칸을 읽음으로 표시했어요':'칸의 표시를 지웠어요'),sn);chk(t)},{passive:false});
 document.addEventListener('touchcancel',endLP);
-
- 
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.g'))e.preventDefault()});
-
-
-
-
-
-/* =====================================================================
-   ★★★ [PC] 마우스로 여러 칸 한꺼번에 표시하기 ★★★
-   ---------------------------------------------------------------------
-   - 칸을 누른 채 바로 끌어서 놓으면, 처음 칸부터 놓은 칸까지 한꺼번에 표시돼요.
-     (마우스는 끌어도 화면이 스크롤되지 않으므로 폰처럼 기다리는 시간이 없어요)
-   - 읽은 칸에서 시작하면 한꺼번에 지워져요. (폰과 같은 규칙)
-   - 그냥 클릭(끌지 않음)은 지금처럼 한 칸만 표시·해제돼요.
-   - 폰 터치 코드(바로 위 touchstart~touchend)와는 따로 동작하므로 서로 영향이 없어요.
-   MD: 마우스로 끄는 중인 상태 {g 칸 묶음, i0 시작 칸, i1 현재 칸, mv 다른 칸으로 옮겼는지}
-   ===================================================================== */
-let MD=null;
-/* mdMark: 끄는 동안 i0~i1 칸에 굵은 테두리(.sel) 표시 */
-function mdMark(){if(!MD)return;const lo=Math.min(MD.i0,MD.i1),hi=Math.max(MD.i0,MD.i1);MD.g.querySelectorAll('.c').forEach(c=>{const i=+c.dataset.i;c.classList.toggle('sel',i>=lo&&i<=hi)})}
-/* mousedown: 칸 표의 칸에서 왼쪽 버튼을 눌렀을 때만 시작 (나의 통독 현황 화면 제외) */
-document.addEventListener('mousedown',e=>{window.__mdSkip=0;
- if(e.button!==0||S.ui.tab<0)return;const c=e.target.closest('.g .c');if(!c)return;
- e.preventDefault();const i=+c.dataset.i;MD={g:c.parentNode,i0:i,i1:i,mv:0}});
-/* mousemove: 마우스 아래 칸을 끝 칸(i1)으로 */
-document.addEventListener('mousemove',e=>{if(!MD)return;const c=e.target.closest&&e.target.closest('.g .c');
- if(c&&c.parentNode===MD.g){MD.i1=+c.dataset.i;if(MD.i1!=MD.i0)MD.mv=1;if(MD.mv)mdMark()}});
-/* mouseup: 끌었다면 범위 전체를 '시작 칸의 반대 상태'로 일괄 설정하고, 바로 뒤따르는 click은 무시(__mdSkip) */
-document.addEventListener('mouseup',e=>{if(!MD)return;const M=MD;MD=null;if(!M.mv)return;
- window.__mdSkip=1;
- const t=S.tables[S.ui.tab],bk=t.book,n=B[bk].c,lo=Math.min(M.i0,M.i1),hi=Math.min(n-1,Math.max(M.i0,M.i1)),a=t.read[bk]||(t.read[bk]=Array(n).fill(0));
- const on=a[M.i0]?0:1,sn=snap(),y=scrollY;for(let i=lo;i<=hi;i++)a[i]=on;
- save();render(y);toastU((hi-lo+1)+(on?'칸을 읽음으로 표시했어요':'칸의 표시를 지웠어요'),sn);chk(t)});
-document.addEventListener('click',e=>{if(window.__mdSkip){window.__mdSkip=0;e.stopPropagation();e.preventDefault()}},true);
-/* ===================== [PC] 끝 ===================== */
-
- 
- 
 if('serviceWorker'in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!window.__rl){window.__rl=1;location.reload()}})}
 showCover();
 </script></body></html>
