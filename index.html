@@ -29,6 +29,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 h2{margin:0;font-size:1rem;display:flex;align-items:center;gap:6px;min-width:0;cursor:pointer}h2 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tabs{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+/* [탭 더보기] .tw: 탭 줄 + 더보기 단추를 한 줄로 / .tw .tabs: 남는 폭을 모두 차지 / .tmore: 오른쪽 끝 더보기 단추 */
+.tw{display:flex;align-items:center;gap:8px}.tw .tabs{flex:1;min-width:0}.tmore{flex:none;min-width:5.6em;padding:0 10px;background:var(--sk);border-color:var(--sk)}.tmore[hidden]{display:none}
 .tab{flex:none;border:2px solid transparent;opacity:.75}.tab.on{opacity:1;border-color:var(--ink);font-weight:700}.tab.pl{background:#fff;border:2px dashed var(--line);opacity:1}
 .card{background:#fff;border-radius:22px;padding:14px;margin-bottom:14px;box-shadow:0 4px 18px #7f8fb314}
 .trow{display:flex;align-items:center;gap:10px;margin-bottom:12px;min-height:40px}.trow:last-child{margin-bottom:0}
@@ -75,7 +77,7 @@ select{border:2px solid var(--sk);border-radius:12px;background:#fff;height:40px
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <div id="cover"><img src="cover.jpg?v=3" alt="" onerror="this.remove()"><div class="box"><div id="tr"></div><h1>푸른나무교회<br>성경 통독하기</h1><div id="cvb"></div></div></div>
-<div id="app"><div id="ban"></div><div class="stk"><div class="hd" id="hd"></div><div class="tabs" id="tabs"></div></div><div id="main"></div></div>
+<div id="app"><div id="ban"></div><div class="stk"><div class="hd" id="hd"></div><div class="tw"><div class="tabs" id="tabs"></div><button class="b tmore" id="tmore" hidden>더보기 ›</button></div></div><div id="main"></div></div>
 <input type="file" id="imp" hidden>
 
 
@@ -127,7 +129,7 @@ select{border:2px solid var(--sk);border-radius:12px;background:#fff;height:40px
    - 숫자가 9를 넘어도 됩니다(1.0.9 → 1.0.10). 그때 CACHE는 'bible-v1010'처럼 그대로 이어 붙입니다.
    - KEY는 저장소 이름이라 절대 바꾸지 마세요. 바꾸면 모든 사람의 기록이 안 보입니다.
    ===================================================================== */
-const VER='1.0.0',KEY='bible_v1';
+const VER='1.1.0',KEY='bible_v1';
 
 
 
@@ -343,7 +345,45 @@ function banners(){const ua=navigator.userAgent,ios=/iPhone|iPad/.test(ua);let h
 function render(y){const u=S.ui;if(u.tab>=S.tables.length)u.tab=0;const ov=u.tab<0,t=ov?null:S.tables[u.tab];applyFs();
  $('#hd').innerHTML='<h2 id="tt">'+TR(22)+'<span>'+esc(S.name)+'의 성경읽기 ✎</span></h2><button class="b fx'+(ov?' on':'')+'" data-act="all">나의 통독 현황</button>';
  $('#tabs').innerHTML=S.tables.map((x,i)=>{const on=!ov&&u.tab==i;return '<button class="b tab'+(on?' on':'')+'" style="background:'+PAL[x.color]+'" data-t="'+i+'">'+esc(x.name)+(on?' ✎':'')+'</button>'}).join('')+'<button class="b tab pl" data-act="add">＋ 새 통독표</button>';
- $('#main').innerHTML=ov?ovHtml():tbHtml(t);$('#ban').innerHTML=banners();pop=-1;if(y!=null)scrollTo(0,y)}
+ $('#main').innerHTML=ov?ovHtml():tbHtml(t);$('#ban').innerHTML=banners();tabFit();pop=-1;if(y!=null)scrollTo(0,y)}
+
+
+
+
+/* =====================================================================
+   ★★★ [탭 더보기] 통독표 탭이 많아 화면 밖으로 넘칠 때 ★★★
+   ---------------------------------------------------------------------
+   - 오른쪽에 탭이 더 있으면 「더보기 ›」 단추가 보이고, 누르면 탭 줄이 옆으로 넘어가요.
+   - 끝까지 넘어가면 단추가 「‹ 처음」으로 바뀌고, 누르면 맨 앞으로 돌아가요.
+   - 탭이 다 보이면 단추는 숨어요.
+   - PC: 탭 줄 위에서 마우스 휠을 굴리면 좌우로 넘어가요.
+   - 화면을 다시 그릴 때(render)마다 지금 보고 있는 탭이 보이도록 탭 줄을 맞춰요(tabFit).
+   - 단추 글자를 바꾸려면 아래 '더보기 ›', '‹ 처음' 두 곳과 HTML의 id="tmore" 단추 글자를 같이 바꾸세요.
+   ===================================================================== */
+/* tabBtn: 넘치는지·끝인지 보고 단추를 숨기거나 글자를 바꿈 */
+function tabBtn(){const t=$('#tabs'),m=$('#tmore');if(!t||!m)return;
+ if(t.scrollWidth<=t.clientWidth+2){m.hidden=true;return}
+ m.hidden=false;m.textContent=t.scrollLeft+t.clientWidth>=t.scrollWidth-4?'‹ 처음':'더보기 ›'}
+/* tabFit: 지금 탭(.on)이 탭 줄 안에 보이도록 옆으로 맞춘 뒤 단추 갱신 */
+function tabFit(){const t=$('#tabs');if(!t)return;
+ const m=$('#tmore');m.hidden=t.scrollWidth<=t.clientWidth+2;   /* 단추 자리부터 정해야 탭 줄 폭이 정확함 */
+ const o=t.querySelector('.tab.on');
+ if(o){const a=o.getBoundingClientRect(),b=t.getBoundingClientRect();
+  if(a.left<b.left)t.scrollLeft-=b.left-a.left+10;else if(a.right>b.right)t.scrollLeft+=a.right-b.right+10}
+ tabBtn()}
+/* 단추를 누르면: 끝이면 맨 앞으로, 아니면 보이는 폭의 80%만큼 오른쪽으로 */
+$('#tmore').onclick=()=>{const t=$('#tabs'),end=t.scrollLeft+t.clientWidth>=t.scrollWidth-4;
+ t.scrollTo({left:end?0:t.scrollLeft+t.clientWidth*.8,behavior:'smooth'})};
+$('#tabs').addEventListener('scroll',tabBtn,{passive:true});
+addEventListener('resize',tabBtn);
+/* PC 마우스 휠: 위아래 휠을 좌우 넘기기로 바꿈 (탭이 넘칠 때만) */
+$('#tabs').addEventListener('wheel',e=>{const t=e.currentTarget;
+ if(t.scrollWidth>t.clientWidth&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){t.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
+/* ===================== [탭 더보기] 끝 ===================== */
+
+
+
+
 const refresh=()=>{if($('#app').style.display=='block')render(0);else showCover()};
 const gr=()=>{const h=new Date().getHours();return h<12?'좋은 아침이에요':h<18?'좋은 오후입니다':'평안한 저녁이에요'};
 function showCover(){applyFs();$('#tr').innerHTML=TR(64);$('#cvb').innerHTML=(S.name?'<p class="gr">'+gr()+', '+esc(S.name)+'님.<br>오늘도 시작해볼까요?</p><button class="go" id="go">시작하기</button><div class="lks"><a id="chg">이름 바꾸기</a><a id="dm">데이터 관리</a></div>':'<p class="gr">이름을 적고 시작을 눌러 주세요</p><input id="nm" maxlength="14" placeholder="이름 입력" autocomplete="off"><button class="go" id="go">시작하기</button><div class="lks"><a id="dm">데이터 관리</a></div>')+'<div class="mini" style="text-align:center">버전 '+VER+'</div>';
@@ -462,6 +502,41 @@ document.addEventListener('touchend',e=>{if(!LP)return;clearTimeout(LP.tm);const
  LP=null;save();render(y);toastU((hi-lo+1)+(on?'칸을 읽음으로 표시했어요':'칸의 표시를 지웠어요'),sn);chk(t)},{passive:false});
 document.addEventListener('touchcancel',endLP);
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.g'))e.preventDefault()});
+
+
+
+
+/* =====================================================================
+   ★★★ [PC] 마우스로 여러 칸 한꺼번에 표시하기 ★★★
+   ---------------------------------------------------------------------
+   - 칸을 누른 채 바로 끌어서 놓으면, 처음 칸부터 놓은 칸까지 한꺼번에 표시돼요.
+     (마우스는 끌어도 화면이 스크롤되지 않으므로 폰처럼 기다리는 시간이 없어요)
+   - 읽은 칸에서 시작하면 한꺼번에 지워져요. (폰과 같은 규칙)
+   - 그냥 클릭(끌지 않음)은 지금처럼 한 칸만 표시·해제돼요.
+   - 폰 터치 코드(바로 위 touchstart~touchend)와는 따로 동작하므로 서로 영향이 없어요.
+   MD: 마우스로 끄는 중인 상태 {g 칸 묶음, i0 시작 칸, i1 현재 칸, mv 다른 칸으로 옮겼는지}
+   ===================================================================== */
+let MD=null;
+/* mdMark: 끄는 동안 i0~i1 칸에 굵은 테두리(.sel) 표시 */
+function mdMark(){if(!MD)return;const lo=Math.min(MD.i0,MD.i1),hi=Math.max(MD.i0,MD.i1);MD.g.querySelectorAll('.c').forEach(c=>{const i=+c.dataset.i;c.classList.toggle('sel',i>=lo&&i<=hi)})}
+/* mousedown: 칸 표의 칸에서 왼쪽 버튼을 눌렀을 때만 시작 (나의 통독 현황 화면 제외) */
+document.addEventListener('mousedown',e=>{window.__mdSkip=0;
+ if(e.button!==0||S.ui.tab<0)return;const c=e.target.closest('.g .c');if(!c)return;
+ e.preventDefault();const i=+c.dataset.i;MD={g:c.parentNode,i0:i,i1:i,mv:0}});
+/* mousemove: 마우스 아래 칸을 끝 칸(i1)으로 */
+document.addEventListener('mousemove',e=>{if(!MD)return;const c=e.target.closest&&e.target.closest('.g .c');
+ if(c&&c.parentNode===MD.g){MD.i1=+c.dataset.i;if(MD.i1!=MD.i0)MD.mv=1;if(MD.mv)mdMark()}});
+/* mouseup: 끌었다면 범위 전체를 '시작 칸의 반대 상태'로 일괄 설정하고, 바로 뒤따르는 click은 무시(__mdSkip) */
+document.addEventListener('mouseup',e=>{if(!MD)return;const M=MD;MD=null;if(!M.mv)return;
+ window.__mdSkip=1;
+ const t=S.tables[S.ui.tab],bk=t.book,n=B[bk].c,lo=Math.min(M.i0,M.i1),hi=Math.min(n-1,Math.max(M.i0,M.i1)),a=t.read[bk]||(t.read[bk]=Array(n).fill(0));
+ const on=a[M.i0]?0:1,sn=snap(),y=scrollY;for(let i=lo;i<=hi;i++)a[i]=on;
+ save();render(y);toastU((hi-lo+1)+(on?'칸을 읽음으로 표시했어요':'칸의 표시를 지웠어요'),sn);chk(t)});
+document.addEventListener('click',e=>{if(window.__mdSkip){window.__mdSkip=0;e.stopPropagation();e.preventDefault()}},true);
+/* ===================== [PC] 끝 ===================== */
+
+
+
 if('serviceWorker'in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!window.__rl){window.__rl=1;location.reload()}})}
 showCover();
 </script></body></html>

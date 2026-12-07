@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
 <!-- =====================================================================
-     주석본 (공부·참고용)  ·  버전 1.0.0
-     - 실제로 쓰는 index.html 1.0.0과 코드가 같고, 설명 주석만 더 붙인 파일입니다.
+     주석본 (공부·참고용)  ·  버전 1.1.0
+     - 실제로 쓰는 index.html 1.1.0과 코드가 같고, 설명 주석만 더 붙인 파일입니다.
      - index.html을 고쳐 VER를 올리면 이 파일도 같이 고치고 위 버전 숫자를 맞춰 주세요.
      - 사용자에게 배포되는 파일은 index.html입니다(이 파일은 앱에서 쓰이지 않음).
      ===================================================================== -->
@@ -257,6 +257,27 @@ h2 span {
   scrollbar-width: none
 }
 .tabs::-webkit-scrollbar {
+  display: none
+}
+
+/* [탭 더보기] .tw: 탭 줄 + 더보기 단추를 한 줄로 / .tw .tabs: 남는 폭을 모두 차지 / .tmore: 오른쪽 끝 더보기 단추 */
+.tw {
+  display: flex;
+  align-items: center;
+  gap: 8px
+}
+.tw .tabs {
+  flex: 1;
+  min-width: 0
+}
+.tmore {
+  flex: none;
+  min-width: 5.6em;   /* 「더보기 ›」↔「‹ 처음」으로 글자가 바뀌어도 단추 폭이 그대로이도록 */
+  padding: 0 10px;
+  background: var(--sk);
+  border-color: var(--sk)
+}
+.tmore[hidden] {
   display: none
 }
 .tab {
@@ -738,7 +759,7 @@ select {
 <div id="cover"><img src="cover.jpg?v=3" alt="" onerror="this.remove()"><div class="box"><div id="tr"></div><h1>푸른나무교회<br>성경 통독하기</h1><div id="cvb"></div></div></div>
 <!-- ===== 본 앱 뼈대 =====
      #ban 배너 / #hd 제목줄 / #tabs 통독표 탭 / #main 본문(표 또는 현황) — 모두 JS render()가 채움 -->
-<div id="app"><div id="ban"></div><div class="stk"><div class="hd" id="hd"></div><div class="tabs" id="tabs"></div></div><div id="main"></div></div>
+<div id="app"><div id="ban"></div><div class="stk"><div class="hd" id="hd"></div><div class="tw"><div class="tabs" id="tabs"></div><button class="b tmore" id="tmore" hidden>더보기 ›</button></div></div><div id="main"></div></div>
 <!-- 백업 파일 불러오기용 숨겨진 파일 선택창 (JS에서 .click()으로 호출) -->
 <input type="file" id="imp" hidden>
 
@@ -802,7 +823,7 @@ select {
    - 숫자가 9를 넘어도 됩니다(1.0.9 → 1.0.10). 그때 CACHE는 'bible-v1010'처럼 그대로 이어 붙입니다.
    - KEY는 저장소 이름이라 절대 바꾸지 마세요. 바꾸면 모든 사람의 기록이 안 보입니다.
    ===================================================================== */
-const VER='1.0.0',KEY='bible_v1';
+const VER='1.1.0',KEY='bible_v1';
 
 
 
@@ -1552,9 +1573,47 @@ function render(y){
     +'<button class="b tab pl" data-act="add">＋ 새 통독표</button>';
   $('#main').innerHTML=ov?ovHtml():tbHtml(t);
   $('#ban').innerHTML=banners();
+  tabFit();   /* 지금 탭이 보이도록 탭 줄을 맞추고, 더보기 단추 갱신 (아래 [탭 더보기]) */
   pop=-1;
   if(y!=null)scrollTo(0,y)
 }
+
+
+
+
+/* =====================================================================
+   ★★★ [탭 더보기] 통독표 탭이 많아 화면 밖으로 넘칠 때 ★★★
+   ---------------------------------------------------------------------
+   - 오른쪽에 탭이 더 있으면 「더보기 ›」 단추가 보이고, 누르면 탭 줄이 옆으로 넘어가요.
+   - 끝까지 넘어가면 단추가 「‹ 처음」으로 바뀌고, 누르면 맨 앞으로 돌아가요.
+   - 탭이 다 보이면 단추는 숨어요.
+   - PC: 탭 줄 위에서 마우스 휠을 굴리면 좌우로 넘어가요.
+   - 화면을 다시 그릴 때(render)마다 지금 보고 있는 탭이 보이도록 탭 줄을 맞춰요(tabFit).
+   - 단추 글자를 바꾸려면 아래 '더보기 ›', '‹ 처음' 두 곳과 HTML의 id="tmore" 단추 글자를 같이 바꾸세요.
+   ===================================================================== */
+/* tabBtn: 넘치는지·끝인지 보고 단추를 숨기거나 글자를 바꿈 */
+function tabBtn(){const t=$('#tabs'),m=$('#tmore');if(!t||!m)return;
+ if(t.scrollWidth<=t.clientWidth+2){m.hidden=true;return}
+ m.hidden=false;m.textContent=t.scrollLeft+t.clientWidth>=t.scrollWidth-4?'‹ 처음':'더보기 ›'}
+/* tabFit: 지금 탭(.on)이 탭 줄 안에 보이도록 옆으로 맞춘 뒤 단추 갱신 */
+function tabFit(){const t=$('#tabs');if(!t)return;
+ const m=$('#tmore');m.hidden=t.scrollWidth<=t.clientWidth+2;   /* 단추 자리부터 정해야 탭 줄 폭이 정확함 */
+ const o=t.querySelector('.tab.on');
+ if(o){const a=o.getBoundingClientRect(),b=t.getBoundingClientRect();
+  if(a.left<b.left)t.scrollLeft-=b.left-a.left+10;else if(a.right>b.right)t.scrollLeft+=a.right-b.right+10}
+ tabBtn()}
+/* 단추를 누르면: 끝이면 맨 앞으로, 아니면 보이는 폭의 80%만큼 오른쪽으로 */
+$('#tmore').onclick=()=>{const t=$('#tabs'),end=t.scrollLeft+t.clientWidth>=t.scrollWidth-4;
+ t.scrollTo({left:end?0:t.scrollLeft+t.clientWidth*.8,behavior:'smooth'})};
+$('#tabs').addEventListener('scroll',tabBtn,{passive:true});
+addEventListener('resize',tabBtn);
+/* PC 마우스 휠: 위아래 휠을 좌우 넘기기로 바꿈 (탭이 넘칠 때만) */
+$('#tabs').addEventListener('wheel',e=>{const t=e.currentTarget;
+ if(t.scrollWidth>t.clientWidth&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){t.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
+/* ===================== [탭 더보기] 끝 ===================== */
+
+
+
 
 /* refresh: 본 앱이 보이는 중이면 다시 그리고, 아니면 표지를 다시 그림 */
 const refresh=()=>{
@@ -2191,6 +2250,43 @@ document.addEventListener('touchend',e=>{
 /* 터치가 시스템에 의해 취소되면 선택 상태 정리 / 칸을 길게 눌렀을 때 뜨는 기본 메뉴(contextmenu) 차단 */
 document.addEventListener('touchcancel',endLP);
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.g'))e.preventDefault()});
+
+
+
+
+/* =====================================================================
+   ★★★ [PC] 마우스로 여러 칸 한꺼번에 표시하기 ★★★
+   ---------------------------------------------------------------------
+   - 칸을 누른 채 바로 끌어서 놓으면, 처음 칸부터 놓은 칸까지 한꺼번에 표시돼요.
+     (마우스는 끌어도 화면이 스크롤되지 않으므로 폰처럼 기다리는 시간이 없어요)
+   - 읽은 칸에서 시작하면 한꺼번에 지워져요. (폰과 같은 규칙)
+   - 그냥 클릭(끌지 않음)은 지금처럼 한 칸만 표시·해제돼요.
+   - 폰 터치 코드(바로 위 touchstart~touchend)와는 따로 동작하므로 서로 영향이 없어요.
+   MD: 마우스로 끄는 중인 상태 {g 칸 묶음, i0 시작 칸, i1 현재 칸, mv 다른 칸으로 옮겼는지}
+   ===================================================================== */
+let MD=null;
+/* mdMark: 끄는 동안 i0~i1 칸에 굵은 테두리(.sel) 표시 */
+function mdMark(){if(!MD)return;const lo=Math.min(MD.i0,MD.i1),hi=Math.max(MD.i0,MD.i1);MD.g.querySelectorAll('.c').forEach(c=>{const i=+c.dataset.i;c.classList.toggle('sel',i>=lo&&i<=hi)})}
+/* mousedown: 칸 표의 칸에서 왼쪽 버튼을 눌렀을 때만 시작 (나의 통독 현황 화면 제외) */
+document.addEventListener('mousedown',e=>{window.__mdSkip=0;
+ if(e.button!==0||S.ui.tab<0)return;const c=e.target.closest('.g .c');if(!c)return;
+ e.preventDefault();const i=+c.dataset.i;MD={g:c.parentNode,i0:i,i1:i,mv:0}});
+/* mousemove: 마우스 아래 칸을 끝 칸(i1)으로 */
+document.addEventListener('mousemove',e=>{if(!MD)return;const c=e.target.closest&&e.target.closest('.g .c');
+ if(c&&c.parentNode===MD.g){MD.i1=+c.dataset.i;if(MD.i1!=MD.i0)MD.mv=1;if(MD.mv)mdMark()}});
+/* mouseup: 끌었다면 범위 전체를 '시작 칸의 반대 상태'로 일괄 설정하고, 바로 뒤따르는 click은 무시(__mdSkip) */
+document.addEventListener('mouseup',e=>{if(!MD)return;const M=MD;MD=null;if(!M.mv)return;
+ window.__mdSkip=1;
+ const t=S.tables[S.ui.tab],bk=t.book,n=B[bk].c,lo=Math.min(M.i0,M.i1),hi=Math.min(n-1,Math.max(M.i0,M.i1)),a=t.read[bk]||(t.read[bk]=Array(n).fill(0));
+ const on=a[M.i0]?0:1,sn=snap(),y=scrollY;for(let i=lo;i<=hi;i++)a[i]=on;
+ save();render(y);toastU((hi-lo+1)+(on?'칸을 읽음으로 표시했어요':'칸의 표시를 지웠어요'),sn);chk(t)});
+document.addEventListener('click',e=>{if(window.__mdSkip){window.__mdSkip=0;e.stopPropagation();e.preventDefault()}},true);
+/* ===================== [PC] 끝 ===================== */
+
+
+
+
+
 
 /* ===== 서비스워커(sw.js): 오프라인 실행과 새 버전 감지 =====
    had: 처음 접속이 아니라 이미 서비스워커가 제어 중이었는지.
